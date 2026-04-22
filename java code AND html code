@@ -1,0 +1,210 @@
+* =========================
+   LOGIN SERVLET
+========================= */
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+import java.util.*;
+
+public class LoginServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        String user = request.getParameter("username");
+        String pass = request.getParameter("password");
+
+        if(user.equals("user") && pass.equals("1234")) {
+            HttpSession session = request.getSession();
+            session.setAttribute("user", user);
+            response.sendRedirect("products");
+        } else {
+            response.sendRedirect("login.jsp?error=1");
+        }
+    }
+}
+
+/* =========================
+   PRODUCT SERVLET
+========================= */
+import java.io.*;
+import java.util.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class ProductServlet extends HttpServlet {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        List<String> products = new ArrayList<>();
+        products.add("T-Shirt");
+        products.add("Hoodie");
+        products.add("Sneakers");
+
+        request.setAttribute("products", products);
+        RequestDispatcher rd = request.getRequestDispatcher("products.jsp");
+        rd.forward(request, response);
+    }
+}
+
+
+/* =========================
+   CART SERVLET
+========================= */
+import java.io.*;
+import java.util.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class CartServlet extends HttpServlet {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        String item = request.getParameter("item");
+
+        HttpSession session = request.getSession();
+        List<String> cart = (List<String>) session.getAttribute("cart");
+
+        if(cart == null) cart = new ArrayList<>();
+
+        if(item != null) cart.add(item);
+
+        session.setAttribute("cart", cart);
+        response.sendRedirect("cart.jsp");
+    }
+}
+
+/* =========================
+   CHECKOUT SERVLET
+========================= */
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class CheckoutServlet extends HttpServlet {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        HttpSession session = request.getSession();
+        session.removeAttribute("cart");
+
+        response.sendRedirect("checkout.jsp");
+    }
+}
+1. LoginServlet
+Handles login
+Starts session
+Sends user to products page
+ 2. ProductServlet
+Shows product list
+Sends data to JSP page
+3. CartServlet
+Adds items to cart
+Stores cart in session
+ 4. CheckoutServlet
+Clears cart
+Sends user to confirmation page
+
+***JSP FILES/HTML CODE:****
+login.jsp
+<form action="login" method="post">
+    <h2>Login</h2>
+
+    <input type="text" name="username" placeholder="Username" required><br>
+    <input type="password" name="password" placeholder="Password" required><br>
+
+    <button type="submit">Login</button>
+
+    <p style="color:red;">
+        <% if(request.getParameter("error") != null) { %>
+            Invalid login
+        <% } %>
+    </p>
+</form>
+
+products.jsp
+<%@ page import="java.util.*" %>
+
+<h2>Products</h2>
+
+<%
+List<String> products = (List<String>) request.getAttribute("products");
+
+for(String p : products) {
+%>
+
+    <p>
+        <%= p %>
+        <a href="cart?item=<%= p %>">Add to Cart</a>
+    </p>
+
+<% } %>
+
+<a href="cart.jsp">Go to Cart</a>
+
+ cart.jsp
+<%@ page import="java.util.*" %>
+
+<h2>Your Cart</h2>
+
+<%
+List<String> cart = (List<String>) session.getAttribute("cart");
+
+if(cart != null) {
+    for(String item : cart) {
+%>
+        <p><%= item %></p>
+<%
+    }
+} else {
+%>
+    <p>Cart is empty</p>
+<%
+}
+%>
+
+<a href="checkout">Checkout</a>
+
+ checkout.jsp
+<h2>Order Confirmed </h2>
+<p>Your order has been placed successfully.</p>
+
+<a href="products">Back to Shop</a>
+
+ web.xml
+<web-app>
+
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>LoginServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/login</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>ProductServlet</servlet-name>
+        <servlet-class>ProductServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ProductServlet</servlet-name>
+        <url-pattern>/products</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>CartServlet</servlet-name>
+        <servlet-class>CartServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>CartServlet</servlet-name>
+        <url-pattern>/cart</url-pattern>
+    </servlet-mapping>
+    <servlet>
+        <servlet-name>CheckoutServlet</servlet-name>
+        <servlet-class>CheckoutServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>CheckoutServlet</servlet-name>
+        <url-pattern>/checkout</url-pattern>
+    </servlet-mapping>
+</web-app>
